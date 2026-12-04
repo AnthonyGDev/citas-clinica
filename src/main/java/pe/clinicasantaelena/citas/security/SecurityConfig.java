@@ -1,5 +1,6 @@
 package pe.clinicasantaelena.citas.security;
 
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.LockedException;
@@ -8,6 +9,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import pe.clinicasantaelena.citas.model.Rol;
@@ -20,6 +22,7 @@ import pe.clinicasantaelena.citas.model.Rol;
  *   <li>Proteccion CSRF activa (por defecto en Spring Security) en todos los formularios POST.</li>
  *   <li>Cabecera Content-Security-Policy: solo recursos propios, sin scripts en linea.</li>
  *   <li>Mensajes de error genericos y redireccion a pantalla de bloqueo (RN04).</li>
+ *   <li>Endpoints de Actuator protegidos: health publico, prometheus solo local, el resto solo ADMINISTRADOR.</li>
  * </ul>
  */
 @Configuration
@@ -35,6 +38,13 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
+                // Monitoreo: health lo consultan deploy.sh, health_check.sh y Prometheus (solo el estado)
+                .requestMatchers(EndpointRequest.to("health")).permitAll()
+                // Metricas: solo desde el propio servidor (Prometheus corre en la misma maquina)
+                .requestMatchers(EndpointRequest.to("prometheus"))
+                    .access(new WebExpressionAuthorizationManager("hasIpAddress('127.0.0.1')"))
+                // Resto de endpoints de gestion (info, metrics, loggers): solo el administrador
+                .requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole(Rol.ADMINISTRADOR.name())
                 .requestMatchers("/login", "/registro", "/css/**", "/js/**", "/img/**", "/error").permitAll()
                 .requestMatchers("/paciente/**").hasRole(Rol.PACIENTE.name())
                 .requestMatchers("/recepcion/**").hasRole(Rol.RECEPCIONISTA.name())

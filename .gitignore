@@ -6,3 +6,5 @@ logs/
 .vscode/
 .DS_Store
 .env
+monitoreo/grafana_admin.txt
+*.env
