@@ -91,4 +91,20 @@ class SeguridadWebTest {
         mvc.perform(formLogin("/login").userParameter("correo").user("no.existe@correo.pe").password("Otra2026"))
            .andExpect(redirectedUrl("/login?error"));
     }
+
+    @Test
+    @DisplayName("SEG-09 (A05): los endpoints de gestión (loggers, metrics) no son públicos")
+    void actuatorProtegido() throws Exception {
+        mvc.perform(get("/actuator/loggers")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/actuator/metrics").with(user("p").roles("PACIENTE"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("SEG-10 (monitoreo): /actuator/health responde UP sin exponer detalles internos")
+    void healthPublicoSinDetalles() throws Exception {
+        mvc.perform(get("/actuator/health"))
+           .andExpect(status().isOk())
+           .andExpect(content().string(containsString("\"status\":\"UP\"")))
+           .andExpect(content().string(not(containsString("jdbc"))));
+    }
 }

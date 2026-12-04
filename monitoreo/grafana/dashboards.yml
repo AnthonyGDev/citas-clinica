@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: citas-clinica
+    folder: Clinica Santa Elena
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

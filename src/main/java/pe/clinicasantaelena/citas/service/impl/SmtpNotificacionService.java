@@ -4,6 +4,8 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.MailException;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
 import pe.clinicasantaelena.citas.model.Cita;
+import pe.clinicasantaelena.citas.monitoreo.CitasMetricas;
 import pe.clinicasantaelena.citas.service.NotificacionService;
 import pe.clinicasantaelena.citas.util.DatosSensibles;
 
@@ -36,6 +39,7 @@ public class SmtpNotificacionService implements NotificacionService {
     private final ITemplateEngine plantillas;
     private final String remitente;
     private final String urlSistema;
+    private final CitasMetricas metricas;
 
     /**
      * @param mailSender cliente SMTP configurado con spring.mail.*
@@ -43,13 +47,30 @@ public class SmtpNotificacionService implements NotificacionService {
      * @param remitente  direccion "De:" de los correos
      * @param urlSistema URL publica para el enlace "Ver mis citas"
      */
+    public SmtpNotificacionService(JavaMailSender mailSender, ITemplateEngine plantillas, String remitente,
+                                   String urlSistema) {
+        this(mailSender, plantillas, remitente, urlSistema, new CitasMetricas(new SimpleMeterRegistry()));
+    }
+
+    /**
+     * Constructor que usa Spring.
+     *
+     * @param mailSender cliente SMTP configurado con spring.mail.*
+     * @param plantillas motor Thymeleaf
+     * @param remitente  direccion "De:" de los correos
+     * @param urlSistema URL publica para el enlace "Ver mis citas"
+     * @param metricas   cuenta los correos fallidos (notificaciones_fallidas_total)
+     */
+    @Autowired
     public SmtpNotificacionService(JavaMailSender mailSender, ITemplateEngine plantillas,
                                    @Value("${citas.notificaciones.remitente:citas@clinicasantaelena.pe}") String remitente,
-                                   @Value("${citas.notificaciones.url:https://citas.clinicasantaelena.pe}") String urlSistema) {
+                                   @Value("${citas.notificaciones.url:https://citas.clinicasantaelena.pe}") String urlSistema,
+                                   CitasMetricas metricas) {
         this.mailSender = mailSender;
         this.plantillas = plantillas;
         this.remitente = remitente;
         this.urlSistema = urlSistema;
+        this.metricas = metricas;
     }
 
     @Override
@@ -92,6 +113,7 @@ public class SmtpNotificacionService implements NotificacionService {
         } catch (MessagingException | MailException e) {
             log.warn("[{}] FALLO cita={} para={} causa={}", tipo, cita.getCodigo(),
                     DatosSensibles.enmascararCorreo(para), e.getClass().getSimpleName());
+            metricas.notificacionFallida();
             return false;
         }
     }
