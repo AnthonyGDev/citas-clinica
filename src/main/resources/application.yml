@@ -34,6 +34,35 @@ citas:
     remitente: citas@clinicasantaelena.pe
     url: http://localhost:8080
 
+# ---------- Monitoreo: Actuator + Micrometer ----------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus, loggers
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: ADMINISTRADOR
+      probes:
+        enabled: true            # /actuator/health/liveness y /actuator/health/readiness
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      aplicacion: citas-clinica
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 500ms, 1s, 2s   # RNF de rendimiento: respuesta en menos de 2 s
+
+info:
+  app:
+    nombre: Sistema de gestión de citas - Clínica Santa Elena
+    curso: Integrador I - UTP
+
 ---
 # Perfil de desarrollo: H2 en memoria (no requiere instalar MySQL)
 spring:
@@ -79,6 +108,13 @@ citas:
   notificaciones:
     smtp: true
     url: https://citas.clinicasantaelena.pe
+management:
+  server:
+    port: 8081               # puerto de gestion separado: Nginx no lo publica
+    address: 127.0.0.1
+  metrics:
+    tags:
+      entorno: prod
 server:
   address: 127.0.0.1                 # solo escucha en local; Nginx publica el puerto 443
   forward-headers-strategy: native   # respeta X-Forwarded-Proto de Nginx (HTTPS)

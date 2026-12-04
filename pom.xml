@@ -23,6 +23,7 @@
         <commons-lang3.version>3.17.0</commons-lang3.version>
         <poi.version>5.3.0</poi.version>
         <openpdf.version>2.0.3</openpdf.version>
+        <logstash-encoder.version>7.4</logstash-encoder.version>
     </properties>
 
     <dependencies>
@@ -48,6 +49,22 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <!-- Monitoreo: health checks, metricas e info (Spring Boot Actuator) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Exporta las metricas en formato Prometheus: /actuator/prometheus -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <!-- Logs estructurados en JSON (perfil prod) -->
+        <dependency>
+            <groupId>net.logstash.logback</groupId>
+            <artifactId>logstash-logback-encoder</artifactId>
+            <version>${logstash-encoder.version}</version>
         </dependency>
         <!-- Correo SMTP para confirmaciones y recordatorios (RF06) -->
         <dependency>

@@ -1,0 +1,59 @@
+# Reglas de alerta alineadas al plan de monitoreo (umbrales de la Tabla de métricas clave)
+groups:
+  - name: citas-clinica
+    rules:
+      - alert: AplicacionCaida
+        expr: up{job="citas-clinica"} == 0
+        for: 1m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "La aplicación de citas no responde"
+
+      - alert: TiempoRespuestaAlto
+        # p95 de las peticiones HTTP > 2 s durante 5 min (RNF de rendimiento)
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job="citas-clinica"}[5m])) by (le)) > 2
+        for: 5m
+        labels: { severidad: alta }
+        annotations:
+          resumen: "p95 de respuesta mayor a 2 segundos"
+
+      - alert: ErroresServidor
+        # Más del 1 % de respuestas 5xx
+        expr: sum(rate(http_server_requests_seconds_count{job="citas-clinica",status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count{job="citas-clinica"}[5m])) > 0.01
+        for: 5m
+        labels: { severidad: alta }
+        annotations:
+          resumen: "Más del 1 % de las peticiones terminan en error 5xx"
+
+      - alert: MemoriaJvmAlta
+        expr: sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.85
+        for: 10m
+        labels: { severidad: media }
+        annotations:
+          resumen: "Uso de heap de la JVM sobre 85 %"
+
+      - alert: PoolConexionesAgotado
+        expr: hikaricp_connections_pending > 0
+        for: 2m
+        labels: { severidad: alta }
+        annotations:
+          resumen: "Hay peticiones esperando conexión a MySQL"
+
+      - alert: AtaqueFuerzaBruta
+        expr: increase(login_fallidos_total[10m]) > 30
+        labels: { severidad: alta }
+        annotations:
+          resumen: "Más de 30 inicios de sesión fallidos en 10 minutos"
+
+      - alert: CorreosFallando
+        expr: increase(notificaciones_fallidas_total[30m]) > 5
+        labels: { severidad: media }
+        annotations:
+          resumen: "Fallan los correos de confirmación/recordatorio (revisar SMTP)"
+
+      - alert: DiscoCasiLleno
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.15
+        for: 10m
+        labels: { severidad: alta }
+        annotations:
+          resumen: "Queda menos de 15 % de disco (logs y backups)"

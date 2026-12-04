@@ -4,6 +4,8 @@ import com.google.common.base.Preconditions;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.clinicasantaelena.citas.dao.CitaDao;
@@ -18,6 +20,7 @@ import pe.clinicasantaelena.citas.model.Cita;
 import pe.clinicasantaelena.citas.model.EstadoCita;
 import pe.clinicasantaelena.citas.model.Medico;
 import pe.clinicasantaelena.citas.model.Paciente;
+import pe.clinicasantaelena.citas.monitoreo.CitasMetricas;
 import pe.clinicasantaelena.citas.service.AgendaService;
 import pe.clinicasantaelena.citas.service.CatalogoService;
 import pe.clinicasantaelena.citas.service.CitaService;
@@ -52,6 +55,7 @@ public class CitaServiceImpl implements CitaService {
     private final NotificacionService notificacionService;
     private final GeneradorCodigoCita generadorCodigo;
     private final Clock clock;
+    private final CitasMetricas metricas;
 
     /**
      * Inyeccion por constructor: todas las dependencias son interfaces (DIP).
@@ -67,6 +71,26 @@ public class CitaServiceImpl implements CitaService {
     public CitaServiceImpl(CitaDao citaDao, PacienteDao pacienteDao, CatalogoService catalogoService,
                            AgendaService agendaService, NotificacionService notificacionService,
                            GeneradorCodigoCita generadorCodigo, Clock clock) {
+        this(citaDao, pacienteDao, catalogoService, agendaService, notificacionService, generadorCodigo, clock,
+                new CitasMetricas(new SimpleMeterRegistry()));
+    }
+
+    /**
+     * Constructor que usa Spring: agrega las metricas de negocio (monitoreo).
+     *
+     * @param citaDao             DAO de citas
+     * @param pacienteDao         DAO de pacientes
+     * @param catalogoService     catalogos
+     * @param agendaService       disponibilidad
+     * @param notificacionService notificaciones
+     * @param generadorCodigo     generador del codigo visible
+     * @param clock               reloj del sistema
+     * @param metricas            metricas publicadas en /actuator/prometheus
+     */
+    @Autowired
+    public CitaServiceImpl(CitaDao citaDao, PacienteDao pacienteDao, CatalogoService catalogoService,
+                           AgendaService agendaService, NotificacionService notificacionService,
+                           GeneradorCodigoCita generadorCodigo, Clock clock, CitasMetricas metricas) {
         this.citaDao = citaDao;
         this.pacienteDao = pacienteDao;
         this.catalogoService = catalogoService;
@@ -74,10 +98,20 @@ public class CitaServiceImpl implements CitaService {
         this.notificacionService = notificacionService;
         this.generadorCodigo = generadorCodigo;
         this.clock = clock;
+        this.metricas = metricas;
     }
 
     @Override
     public Cita reservar(SolicitudReserva s) {
+        try {
+            return metricas.medirReserva(() -> registrar(s));
+        } catch (HorarioOcupadoException e) {
+            metricas.conflictoHorario(); // RF07: cuantas veces la doble barrera evito un duplicado
+            throw e;
+        }
+    }
+
+    private Cita registrar(SolicitudReserva s) {
         Preconditions.checkNotNull(s, "La solicitud es obligatoria");
         Preconditions.checkArgument(s.idPaciente() != null && s.idMedico() != null
                 && s.fecha() != null && s.hora() != null, "Faltan datos de la reserva");
@@ -120,6 +154,7 @@ public class CitaServiceImpl implements CitaService {
 
         log.info("Cita {} registrada: medico={}, fecha={} {}, canal={}", cita.getCodigo(), medico.getId(),
                 cita.getFecha(), cita.getHoraInicio(), cita.getCanal());
+        metricas.citaReservada(medico.getNombreEspecialidad());
         notificacionService.enviarConfirmacion(cita, paciente.getCorreo());
         return cita;
     }
@@ -130,6 +165,7 @@ public class CitaServiceImpl implements CitaService {
         cita.cancelar(motivo, LocalDateTime.now(clock)); // RN02 vive en la entidad
         citaDao.actualizarEstado(cita);
         log.info("Cita {} cancelada por el paciente", cita.getCodigo());
+        metricas.citaCancelada();
         pacienteDao.buscarPorId(idPaciente)
                 .ifPresent(p -> notificacionService.enviarCancelacion(cita, p.getCorreo()));
     }
@@ -183,6 +219,7 @@ public class CitaServiceImpl implements CitaService {
         Cita nueva = reservar(new SolicitudReserva(idPaciente, actual.getIdMedico(), fecha, hora,
                 "Reprogramada de " + actual.getCodigo(), actual.getCanal(), idUsuarioRegistro));
         log.info("Cita {} reprogramada como {}", actual.getCodigo(), nueva.getCodigo());
+        metricas.citaReprogramada();
         return nueva;
     }
 
