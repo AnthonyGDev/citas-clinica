@@ -70,6 +70,31 @@ public class Cita {
         this.motivo = motivoCancelacion;
     }
 
+    /**
+     * Marca la cita como reprogramada (RF05). El bloque queda libre porque el estado
+     * {@link EstadoCita#REPROGRAMADA} no ocupa bloque; la nueva cita la crea el servicio.
+     *
+     * @param ahora momento actual
+     * @throws ReglaNegocioException si faltan menos de 24 horas o la cita no esta vigente (RN02)
+     */
+    public void reprogramar(LocalDateTime ahora) {
+        if (!puedeModificarse(ahora)) {
+            throw new ReglaNegocioException(
+                    "Solo puedes reprogramar hasta 24 horas antes. Comunícate con recepción.");
+        }
+        this.estado = EstadoCita.REPROGRAMADA;
+    }
+
+    /**
+     * Indica si la cita ya termino y sigue sin cerrar (insumo de la tarea de no asistidas).
+     *
+     * @param ahora momento actual
+     * @return {@code true} si esta vigente y su hora de fin ya paso
+     */
+    public boolean vencidaSinCerrar(LocalDateTime ahora) {
+        return estado.esVigente() && LocalDateTime.of(fecha, horaFin).isBefore(ahora);
+    }
+
     /** Marca la cita como atendida (lo hace el medico). */
     public void marcarAtendida() {
         exigirVigente();

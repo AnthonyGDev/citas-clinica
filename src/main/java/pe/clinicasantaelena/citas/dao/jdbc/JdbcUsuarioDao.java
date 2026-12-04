@@ -11,6 +11,7 @@ import pe.clinicasantaelena.citas.model.Rol;
 import pe.clinicasantaelena.citas.model.Usuario;
 
 import java.sql.PreparedStatement;
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -75,5 +76,11 @@ public class JdbcUsuarioDao implements UsuarioDao {
     public void actualizarControlAcceso(Usuario u) {
         jdbc.update("UPDATE usuario SET intentos_fallidos = ?, bloqueado_hasta = ? WHERE id_usuario = ?",
                 u.getIntentosFallidos(), JdbcSupport.timestamp(u.getBloqueadoHasta()), u.getId());
+    }
+
+    @Override
+    public int liberarBloqueosVencidos(LocalDateTime ahora) {
+        return jdbc.update("UPDATE usuario SET bloqueado_hasta = NULL, intentos_fallidos = 0 "
+                + "WHERE bloqueado_hasta IS NOT NULL AND bloqueado_hasta <= ?", JdbcSupport.timestamp(ahora));
     }
 }

@@ -124,6 +124,75 @@ class CitaServiceImplTest {
         assertThrows(RecursoNoEncontradoException.class, () -> servicio.cancelarPorPaciente(cita.getId(), 2L, null));
     }
 
+    @Test
+    @DisplayName("RF05: reprogramar libera el bloque anterior y crea una cita nueva confirmada")
+    void reprogramarMueveLaCita() {
+        Cita original = servicio.reservar(solicitud(1L, LocalTime.of(8, 20)));
+        Cita nueva = servicio.reprogramar(original.getId(), 1L, JUEVES, LocalTime.of(9, 0), 99L);
+
+        assertEquals(EstadoCita.REPROGRAMADA, citaDao.citas.get(original.getId()).getEstado());
+        assertEquals(EstadoCita.CONFIRMADA, nueva.getEstado());
+        assertEquals(LocalTime.of(9, 0), nueva.getHoraInicio());
+        assertTrue(agenda.bloqueLibre(1L, JUEVES, LocalTime.of(8, 20)).isPresent());
+        assertEquals(2, notificador.confirmaciones);
+    }
+
+    @Test
+    @DisplayName("RF05 / RN02: no se reprograma con menos de 24 horas de anticipación")
+    void reprogramarRespetaVeinticuatroHoras() {
+        Cita manana = citaGuardada(1L, LocalDate.of(2026, 11, 3), LocalTime.of(9, 0));
+        assertThrows(ReglaNegocioException.class,
+                () -> servicio.reprogramar(manana.getId(), 1L, JUEVES, LocalTime.of(9, 0), 99L));
+    }
+
+    @Test
+    @DisplayName("RF04 (P07): recepción registra la cita por DNI con canal presencial")
+    void recepcionRegistraPorDni() {
+        Cita cita = servicio.reservarEnRecepcion("00000002", 1L, JUEVES, LocalTime.of(8, 40), null, false, 50L);
+
+        assertEquals(2L, cita.getIdPaciente());
+        assertEquals(CanalReserva.PRESENCIAL, cita.getCanal());
+        assertThrows(ReglaNegocioException.class,
+                () -> servicio.reservarEnRecepcion("99999999", 1L, JUEVES, LocalTime.of(9, 0), null, true, 50L));
+    }
+
+    @Test
+    @DisplayName("RF06: el recordatorio se envía solo a citas que empiezan entre 23 y 24 horas")
+    void recordatorioVeinticuatroHorasAntes() {
+        citaGuardada(1L, LocalDate.of(2026, 11, 3), LocalTime.of(9, 20)); // dentro de la ventana
+        citaGuardada(2L, JUEVES, LocalTime.of(9, 20));                    // fuera de la ventana
+
+        assertEquals(1, servicio.enviarRecordatorios());
+        assertEquals(1, notificador.recordatorios);
+    }
+
+    @Test
+    @DisplayName("Tarea programada: las citas vencidas sin cerrar pasan a NO_ASISTIO")
+    void marcaNoAsistidasDelDia() {
+        Cita vencida = citaGuardada(1L, LocalDate.of(2026, 11, 2), LocalTime.of(8, 0));
+        Cita futura = citaGuardada(2L, LocalDate.of(2026, 11, 2), LocalTime.of(11, 0));
+
+        assertEquals(1, servicio.marcarNoAsistidasDelDia());
+        assertEquals(EstadoCita.NO_ASISTIO, citaDao.citas.get(vencida.getId()).getEstado());
+        assertEquals(EstadoCita.CONFIRMADA, citaDao.citas.get(futura.getId()).getEstado());
+    }
+
+    private Cita citaGuardada(Long idPaciente, LocalDate fecha, LocalTime hora) {
+        Cita c = new Cita();
+        c.setCodigo("CSE-T" + idPaciente + hora.getHour() + hora.getMinute());
+        c.setIdPaciente(idPaciente);
+        c.setIdMedico(1L);
+        c.setIdConsultorio(1L);
+        c.setFecha(fecha);
+        c.setHoraInicio(hora);
+        c.setHoraFin(hora.plusMinutes(20));
+        c.setEstado(EstadoCita.CONFIRMADA);
+        c.setCanal(CanalReserva.WEB);
+        c.setIdUsuarioRegistro(99L);
+        citaDao.insertar(c);
+        return c;
+    }
+
     private static SolicitudReserva solicitud(Long idPaciente, LocalTime hora) {
         return new SolicitudReserva(idPaciente, 1L, JUEVES, hora, null, CanalReserva.WEB, 99L);
     }
@@ -132,6 +201,7 @@ class CitaServiceImplTest {
         Paciente p = new Paciente();
         p.setId(id);
         p.setCorreo(correo);
+        p.setDni(String.format("%08d", id));
         p.setNombres("Paciente");
         p.setApellidos(String.valueOf(id));
         return p;

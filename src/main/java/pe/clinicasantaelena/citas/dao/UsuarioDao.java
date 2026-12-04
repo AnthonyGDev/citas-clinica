@@ -2,6 +2,7 @@ package pe.clinicasantaelena.citas.dao;
 
 import pe.clinicasantaelena.citas.model.Usuario;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /**
@@ -21,4 +22,12 @@ public interface UsuarioDao {
 
     /** Persiste el contador de intentos y la fecha de bloqueo (RN04). @param usuario usuario */
     void actualizarControlAcceso(Usuario usuario);
+
+    /**
+     * Limpia los bloqueos cuyo plazo de 15 minutos ya vencio (tarea programada, RN04).
+     *
+     * @param ahora momento actual
+     * @return numero de cuentas liberadas
+     */
+    int liberarBloqueosVencidos(LocalDateTime ahora);
 }

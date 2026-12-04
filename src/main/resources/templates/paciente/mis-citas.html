@@ -16,7 +16,7 @@
 </header>
 <main class="contenido">
     <h1>Mis citas</h1>
-    <p class="sub">Puedes cancelar en línea hasta 24 horas antes de la atención.</p>
+    <p class="sub">Puedes reprogramar o cancelar en línea hasta 24 horas antes de la atención.</p>
     <div class="alerta alerta-exito" th:if="${exito}" th:text="${exito}">Tu cita fue cancelada.</div>
     <div class="alerta alerta-error" th:if="${error}" th:text="${error}"></div>
 
@@ -30,7 +30,9 @@
                 <td th:text="${c.nombreEspecialidad}">Cardiología</td>
                 <td th:text="${c.nombreMedico}">Dr(a). Luis Ramos Paredes</td>
                 <td><span class="estado" th:classappend="|estado-${c.estado}|" th:text="${c.estado.etiqueta}">Confirmada</span></td>
-                <td>
+                <td class="acciones">
+                    <a th:if="${c.puedeModificarse(ahora)}" th:href="@{/paciente/citas/{id}/reprogramar(id=${c.id})}"
+                       class="btn btn-secundario btn-chico">Reprogramar</a>
                     <form th:if="${c.puedeModificarse(ahora)}" th:action="@{/paciente/citas/{id}/cancelar(id=${c.id})}" method="post"
                           data-confirmar="¿Seguro que deseas cancelar esta cita? El horario quedará libre.">
                         <button type="submit" class="btn btn-peligro btn-chico">Cancelar</button>

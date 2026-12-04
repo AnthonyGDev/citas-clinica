@@ -45,4 +45,21 @@ public interface CitaDao {
 
     /** @param cita cita con su nuevo estado y motivo */
     void actualizarEstado(Cita cita);
+
+    /**
+     * Citas de todos los medicos en una fecha (recepcion y tareas programadas).
+     *
+     * @param fecha dia
+     * @return citas del dia ordenadas por hora, sin las reprogramadas
+     */
+    List<Cita> listarPorFecha(LocalDate fecha);
+
+    /**
+     * Regla de catalogos: no se desactiva un medico con citas futuras.
+     *
+     * @param idMedico medico
+     * @param desde    fecha a partir de la cual se cuentan
+     * @return numero de citas vigentes desde esa fecha
+     */
+    int contarVigentesDesde(Long idMedico, LocalDate desde);
 }

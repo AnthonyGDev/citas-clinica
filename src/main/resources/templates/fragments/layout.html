@@ -19,11 +19,16 @@
             <a th:href="@{/paciente/reservar}" th:classappend="${activo == 'reservar'} ? 'activo'">Reservar cita</a>
             <a th:href="@{/paciente/mis-citas}" th:classappend="${activo == 'mis-citas'} ? 'activo'">Mis citas</a>
         </nav>
+        <nav class="menu" sec:authorize="hasRole('RECEPCIONISTA')">
+            <a th:href="@{/recepcion/citas}" class="activo">Registrar cita</a>
+        </nav>
         <nav class="menu" sec:authorize="hasRole('MEDICO')">
             <a th:href="@{/medico/agenda}" class="activo">Agenda del día</a>
         </nav>
         <nav class="menu" sec:authorize="hasRole('ADMINISTRADOR')">
-            <a th:href="@{/admin/reportes}" class="activo">Reportes</a>
+            <a th:href="@{/admin/reportes}" th:classappend="${activo == 'reportes'} ? 'activo'">Reportes</a>
+            <a th:href="@{/admin/medicos}" th:classappend="${activo == 'medicos'} ? 'activo'">Médicos</a>
+            <a th:href="@{/admin/horarios}" th:classappend="${activo == 'horarios'} ? 'activo'">Horarios</a>
         </nav>
 
         <div class="usuario">

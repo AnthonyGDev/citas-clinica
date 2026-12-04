@@ -2,7 +2,6 @@ package pe.clinicasantaelena.citas.controller;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import pe.clinicasantaelena.citas.security.UsuarioAutenticado;
 
@@ -20,15 +19,7 @@ public class InicioController {
             case PACIENTE -> "redirect:/paciente/inicio";
             case MEDICO -> "redirect:/medico/agenda";
             case ADMINISTRADOR -> "redirect:/admin/reportes";
-            case RECEPCIONISTA -> "redirect:/proximamente";
+            case RECEPCIONISTA -> "redirect:/recepcion/citas";
         };
-    }
-
-    /** @param model modelo @return aviso de modulo pendiente (recepcion, entrega final) */
-    @GetMapping("/proximamente")
-    public String proximamente(Model model) {
-        model.addAttribute("titulo", "Módulo en construcción");
-        model.addAttribute("mensaje", "El módulo de recepción se habilitará en la entrega final del proyecto.");
-        return "error";
     }
 }

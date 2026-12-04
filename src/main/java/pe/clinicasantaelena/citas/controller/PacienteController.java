@@ -1,6 +1,7 @@
 package pe.clinicasantaelena.citas.controller;
 
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,12 +27,13 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 /**
- * Pantallas del paciente: P03 inicio, P04 reservar, P05 confirmacion y P06 mis citas.
+ * Pantallas del paciente: P03 inicio, P04 reservar, P05 confirmacion, P06 mis citas y reprogramacion.
  * El controlador solo coordina: las reglas estan en los servicios y en la entidad {@link Cita}.
  */
 @Controller
@@ -169,17 +171,78 @@ public class PacienteController {
         return "redirect:/paciente/mis-citas";
     }
 
-    private void cargarOpciones(ReservaForm form, Model model) {
-        model.addAttribute("especialidades", catalogoService.especialidadesActivas());
-        model.addAttribute("medicos", catalogoService.medicosPorEspecialidad(form.getIdEspecialidad()));
-        List<DayOfWeek> diasAtencion = agendaService.diasDeAtencion(form.getIdMedico());
+    /**
+     * Pantalla de reprogramacion (RF05): mismo medico, nueva fecha y bloque libre.
+     *
+     * @param id    cita a reprogramar
+     * @param fecha dia elegido en el calendario (opcional)
+     * @param yo    paciente en sesion
+     * @param model modelo
+     * @return vista
+     */
+    @GetMapping("/citas/{id}/reprogramar")
+    public String reprogramarForm(@PathVariable Long id,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                                  LocalDate fecha,
+                                  @AuthenticationPrincipal UsuarioAutenticado yo, Model model) {
+        Cita cita = citaService.citaDelPaciente(id, yo.getIdPerfil());
+        model.addAttribute("cita", cita);
+        model.addAttribute("puede", cita.puedeModificarse(LocalDateTime.now(clock)));
+        model.addAttribute("fecha", fecha);
+        model.addAttribute("calendario", calendario(cita.getIdMedico()));
+        model.addAttribute("bloques", agendaService.bloquesDelDia(cita.getIdMedico(), fecha));
+        return "paciente/reprogramar";
+    }
+
+    /**
+     * Confirma la reprogramacion.
+     *
+     * @param id    cita original
+     * @param fecha nueva fecha
+     * @param hora  nueva hora
+     * @param yo    paciente en sesion
+     * @param ra    mensajes flash
+     * @return confirmacion de la nueva cita o vuelta al formulario con el error
+     */
+    @PostMapping("/citas/{id}/reprogramar")
+    public String reprogramar(@PathVariable Long id,
+                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                              @RequestParam(required = false) @DateTimeFormat(pattern = "HH:mm") LocalTime hora,
+                              @AuthenticationPrincipal UsuarioAutenticado yo, RedirectAttributes ra) {
+        if (hora == null) {
+            ra.addFlashAttribute("error", "Elige un horario");
+            return "redirect:/paciente/citas/" + id + "/reprogramar?fecha=" + fecha;
+        }
+        try {
+            Cita nueva = citaService.reprogramar(id, yo.getIdPerfil(), fecha, hora, yo.getIdUsuario());
+            return "redirect:/paciente/citas/" + nueva.getId() + "/confirmacion";
+        } catch (ReglaNegocioException e) {
+            ra.addFlashAttribute("error", e.getMessage());
+            return "redirect:/paciente/citas/" + id + "/reprogramar?fecha=" + fecha;
+        }
+    }
+
+    /**
+     * Calendario de los proximos {@value #DIAS_CALENDARIO} dias marcando los dias de atencion del medico.
+     *
+     * @param idMedico medico (puede ser nulo)
+     * @return dias del calendario
+     */
+    private List<DiaCalendario> calendario(Long idMedico) {
+        List<DayOfWeek> diasAtencion = agendaService.diasDeAtencion(idMedico);
         LocalDate hoy = LocalDate.now(clock);
         List<DiaCalendario> calendario = new ArrayList<>();
         for (int i = 0; i < DIAS_CALENDARIO; i++) {
             LocalDate d = hoy.plusDays(i);
             calendario.add(new DiaCalendario(d, diasAtencion.contains(d.getDayOfWeek())));
         }
-        model.addAttribute("calendario", calendario);
+        return calendario;
+    }
+
+    private void cargarOpciones(ReservaForm form, Model model) {
+        model.addAttribute("especialidades", catalogoService.especialidadesActivas());
+        model.addAttribute("medicos", catalogoService.medicosPorEspecialidad(form.getIdEspecialidad()));
+        model.addAttribute("calendario", calendario(form.getIdMedico()));
         model.addAttribute("bloques", agendaService.bloquesDelDia(form.getIdMedico(), form.getFecha()));
         int paso = form.getIdEspecialidad() == null ? 1 : form.getIdMedico() == null ? 2
                 : form.getFecha() == null ? 3 : 4;

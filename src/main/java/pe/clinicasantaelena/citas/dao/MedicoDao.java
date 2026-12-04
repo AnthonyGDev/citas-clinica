@@ -16,4 +16,16 @@ public interface MedicoDao {
 
     /** @param idUsuario id de su cuenta @return el medico, si existe */
     Optional<Medico> buscarPorIdUsuario(Long idUsuario);
+
+    /** @return todos los medicos, activos e inactivos, ordenados por apellido (P09) */
+    List<Medico> listarTodos();
+
+    /** @param medico medico nuevo con su id de usuario @return id generado */
+    Long insertar(Medico medico);
+
+    /** @param medico datos editables (nombres, telefono, especialidad, consultorio) */
+    void actualizar(Medico medico);
+
+    /** @param id medico @param activo nuevo estado */
+    void cambiarActivo(Long id, boolean activo);
 }

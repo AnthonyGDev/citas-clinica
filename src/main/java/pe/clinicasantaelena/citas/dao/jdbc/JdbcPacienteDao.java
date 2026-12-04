@@ -52,6 +52,11 @@ public class JdbcPacienteDao implements PacienteDao {
     }
 
     @Override
+    public Optional<Paciente> buscarPorDni(String dni) {
+        return jdbc.query(SELECT + "WHERE dni = ?", MAPPER, dni).stream().findFirst();
+    }
+
+    @Override
     public boolean existeDni(String dni) {
         Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM paciente WHERE dni = ?", Integer.class, dni);
         return n != null && n > 0;

@@ -155,4 +155,17 @@ public class JdbcCitaDao implements CitaDao {
         jdbc.update("INSERT INTO auditoria (tabla, id_registro, accion, detalle) VALUES ('cita', ?, 'CAMBIO_ESTADO', ?)",
                 c.getId(), "Nuevo estado: " + c.getEstado().name());
     }
+
+    @Override
+    public List<Cita> listarPorFecha(LocalDate fecha) {
+        return jdbc.query(SELECT + "WHERE ci.fecha = ? AND ci.estado <> 'REPROGRAMADA' "
+                + "ORDER BY ci.hora_inicio, m.apellidos", MAPPER, Date.valueOf(fecha));
+    }
+
+    @Override
+    public int contarVigentesDesde(Long idMedico, LocalDate desde) {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM cita WHERE id_medico = ? AND fecha >= ? "
+                + "AND estado IN ('PENDIENTE', 'CONFIRMADA')", Integer.class, idMedico, Date.valueOf(desde));
+        return n == null ? 0 : n;
+    }
 }

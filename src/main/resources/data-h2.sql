@@ -92,7 +92,10 @@ INSERT INTO paciente (id_paciente, id_usuario, dni, nombres, apellidos, telefono
 INSERT INTO paciente (id_paciente, id_usuario, dni, nombres, apellidos, telefono, consentimiento_datos, fecha_consentimiento) VALUES (20, NULL, '54836550', 'Fernando', 'León Barrios', '916252221', TRUE, CURRENT_TIMESTAMP);
 INSERT INTO paciente (id_paciente, id_usuario, dni, nombres, apellidos, telefono, consentimiento_datos, fecha_consentimiento) VALUES (21, NULL, '77357148', 'Milagros', 'Fuentes Arce', '927874421', TRUE, CURRENT_TIMESTAMP);
 
-ALTER TABLE usuario ALTER COLUMN id_usuario RESTART WITH 13;
+-- Personal de admision (P07)
+INSERT INTO usuario (id_usuario, correo, password_hash, rol) VALUES (13, 'recepcion@clinicasantaelena.pe', '$2a$12$RnHrPMJ2sHx2Gy/XLM0.2ey0uwtOYNiVeHU2UqTY7ujGUicScpgje', 'RECEPCIONISTA');
+
+ALTER TABLE usuario ALTER COLUMN id_usuario RESTART WITH 14;
 ALTER TABLE paciente ALTER COLUMN id_paciente RESTART WITH 22;
 ALTER TABLE horario ALTER COLUMN id_horario RESTART WITH 34;
 ALTER TABLE medico ALTER COLUMN id_medico RESTART WITH 9;
