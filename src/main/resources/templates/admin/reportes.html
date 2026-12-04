@@ -16,16 +16,35 @@
 </header>
 <main class="contenido">
     <h1>Reportes de gestión</h1>
-    <p class="sub">R01 · Citas por especialidad y estado</p>
+    <p class="sub">R01 citas por especialidad · R02 ausentismo · R03 productividad por médico (Excel y PDF)</p>
 
     <form class="tarjeta filtros" th:action="@{/admin/reportes}" method="get">
         <div><label for="desde">Desde</label><input type="date" id="desde" name="desde" th:value="${desde}" value="2026-09-01"></div>
         <div><label for="hasta">Hasta</label><input type="date" id="hasta" name="hasta" th:value="${hasta}" value="2026-11-30"></div>
         <button class="btn btn-primario" type="submit">Filtrar</button>
-        <a class="btn btn-secundario" th:each="f : ${formatos}"
-           th:href="@{/admin/reportes/r01(formato=${f},desde=${desde},hasta=${hasta})}"
-           th:text="|Exportar ${#strings.toUpperCase(f)}|">Exportar XLSX</a>
     </form>
+    <p></p>
+    <section class="tarjeta">
+        <h2>Descargar reportes del periodo</h2>
+        <table>
+            <thead><tr><th>Reporte</th><th>Contenido</th><th>Formatos</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${ {'r01','r02','r03'} }">
+                <td><strong th:text="${#strings.toUpperCase(r)}">R01</strong></td>
+                <td th:switch="${r}">
+                    <span th:case="'r01'">Citas por especialidad y estado</span>
+                    <span th:case="'r02'">Ausentismo por especialidad (meta ≤ 10 %)</span>
+                    <span th:case="*">Productividad por médico</span>
+                </td>
+                <td class="acciones">
+                    <a class="btn btn-secundario btn-chico" th:each="f : ${formatos}"
+                       th:href="@{/admin/reportes/{r}(r=${r},formato=${f},desde=${desde},hasta=${hasta})}"
+                       th:text="${#strings.toUpperCase(f)}">XLSX</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
     <p></p>
     <div class="grid-4">
         <div class="kpi"><div class="valor" th:text="${total}">713</div><div class="etiqueta">Citas en el periodo</div></div>

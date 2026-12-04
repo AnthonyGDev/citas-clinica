@@ -28,10 +28,20 @@ public class ReporteServiceImpl implements ReporteService {
 
     @Override
     public List<FilaReporte> citasPorEspecialidad(LocalDate desde, LocalDate hasta) {
+        validarRango(desde, hasta);
+        return reporteDao.citasPorEspecialidad(desde, hasta);
+    }
+
+    @Override
+    public List<FilaReporte> citasPorMedico(LocalDate desde, LocalDate hasta) {
+        validarRango(desde, hasta);
+        return reporteDao.citasPorMedico(desde, hasta);
+    }
+
+    private static void validarRango(LocalDate desde, LocalDate hasta) {
         Preconditions.checkArgument(desde != null && hasta != null, "Indica el rango de fechas");
         Preconditions.checkArgument(!hasta.isBefore(desde), "La fecha final debe ser posterior a la inicial");
         Preconditions.checkArgument(ChronoUnit.DAYS.between(desde, hasta) <= MAX_DIAS,
                 "El rango no puede superar un año");
-        return reporteDao.citasPorEspecialidad(desde, hasta);
     }
 }
