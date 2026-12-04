@@ -33,6 +33,12 @@ citas:
     smtp: false              # true en prod: SmtpNotificacionService; false: LogNotificacionService
     remitente: citas@clinicasantaelena.pe
     url: http://localhost:8080
+  # ---------- Mantenimiento: cron jobs de la aplicacion (segundo minuto hora dia mes dia-semana) ----------
+  tareas:
+    zona: America/Lima
+    recordatorios: "0 0 * * * *"     # cada hora
+    no-asistidas: "0 0 23 * * *"     # todos los dias a las 23:00
+    desbloqueo: "0 */5 * * * *"      # cada 5 minutos
 
 # ---------- Monitoreo: Actuator + Micrometer ----------
 management:
