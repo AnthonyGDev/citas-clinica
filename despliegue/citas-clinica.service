@@ -1,0 +1,27 @@
+# /etc/systemd/system/citas-clinica.service
+# Ejecuta el JAR de Spring Boot como servicio del sistema:
+# arranca con el servidor, se reinicia si falla y corre con un usuario sin privilegios.
+[Unit]
+Description=Sistema de citas medicas - Clinica Santa Elena
+After=network.target mysql.service
+Requires=mysql.service
+
+[Service]
+Type=simple
+User=citas
+Group=citas
+WorkingDirectory=/opt/citas-clinica
+EnvironmentFile=/etc/citas-clinica/citas.env
+# current.jar es un enlace simbólico a la versión activa (permite rollback inmediato)
+ExecStart=/bin/sh -c 'exec /usr/bin/java $JAVA_OPTS -jar /opt/citas-clinica/current.jar'
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+# Endurecimiento
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ReadWritePaths=/var/log/citas-clinica
+
+[Install]
+WantedBy=multi-user.target

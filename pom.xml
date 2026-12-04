@@ -13,7 +13,7 @@
 
     <groupId>pe.clinicasantaelena</groupId>
     <artifactId>citas-clinica</artifactId>
-    <version>0.7.0</version>
+    <version>0.8.0</version>
     <name>citas-clinica</name>
     <description>Sistema web de gestion de citas medicas - Clinica Santa Elena (Avance 3)</description>
 
@@ -116,9 +116,16 @@
 
     <build>
         <plugins>
+            <!-- JAR ejecutable con Tomcat embebido: target/citas-clinica-<version>.jar
+                 build-info publica la version en /actuator/info -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals><goal>build-info</goal></goals>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Pruebas de integracion y funcionales (*IT.java): mvn verify -->
             <plugin>
