@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import pe.clinicasantaelena.citas.dto.FilaReporte;
@@ -75,23 +76,31 @@ public class ReporteController {
     }
 
     /**
-     * Descarga el reporte R01 en el formato pedido.
+     * Descarga un reporte en el formato pedido.
+     * R01: citas por especialidad y estado · R02: ausentismo por especialidad · R03: productividad por medico.
      *
-     * @param formato {@code xlsx}
+     * @param codigo  {@code r01}, {@code r02} o {@code r03}
+     * @param formato {@code xlsx} o {@code pdf}
      * @param desde   fecha inicial
      * @param hasta   fecha final
      * @return archivo adjunto
      */
-    @GetMapping("/r01")
-    public ResponseEntity<byte[]> exportar(@RequestParam String formato,
+    @GetMapping("/{codigo:r0[1-3]}")
+    public ResponseEntity<byte[]> exportar(@PathVariable String codigo, @RequestParam String formato,
                                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
                                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
         ReporteExporter exporter = exportadores.get(formato);
         if (exporter == null) {
             throw new RecursoNoEncontradoException("Formato no soportado: " + formato);
         }
-        byte[] contenido = exporter.exportar(reporteService.citasPorEspecialidad(desde, hasta), desde, hasta);
-        String nombre = "R01_citas_por_especialidad_" + desde + "_" + hasta + "." + exporter.formato();
+        byte[] contenido = switch (codigo) {
+            case "r02" -> exporter.exportar("R02 Ausentismo por especialidad", "Especialidad",
+                    reporteService.citasPorEspecialidad(desde, hasta), desde, hasta);
+            case "r03" -> exporter.exportar("R03 Productividad por médico", "Médico",
+                    reporteService.citasPorMedico(desde, hasta), desde, hasta);
+            default -> exporter.exportar(reporteService.citasPorEspecialidad(desde, hasta), desde, hasta);
+        };
+        String nombre = codigo.toUpperCase(java.util.Locale.ROOT) + "_" + desde + "_" + hasta + "." + exporter.formato();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(nombre).build().toString())
