@@ -27,11 +27,23 @@ public final class DatosSensibles {
      * @return correo con el usuario parcialmente oculto
      */
     public static String enmascararCorreo(String correo) {
-        if (StringUtils.isBlank(correo) || !correo.contains("@")) {
+        String limpio = paraLog(correo);
+        if (StringUtils.isBlank(limpio) || !limpio.contains("@")) {
             return "***";
         }
-        String usuario = StringUtils.substringBefore(correo, "@");
-        String dominio = StringUtils.substringAfter(correo, "@");
+        String usuario = StringUtils.substringBefore(limpio, "@");
+        String dominio = StringUtils.substringAfter(limpio, "@");
         return StringUtils.left(usuario, 2) + "***@" + dominio;
+    }
+
+    /**
+     * Neutraliza la inyeccion de lineas en el log (hallazgo H01, FindSecBugs CRLF_INJECTION_LOGS):
+     * un usuario que escribe saltos de linea en el login podria falsificar entradas del log.
+     *
+     * @param texto dato ingresado por el usuario
+     * @return el texto sin caracteres de control
+     */
+    public static String paraLog(String texto) {
+        return texto == null ? null : texto.replaceAll("[\\r\\n\\t\\p{Cntrl}]", "_");
     }
 }

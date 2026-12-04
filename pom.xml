@@ -13,7 +13,7 @@
 
     <groupId>pe.clinicasantaelena</groupId>
     <artifactId>citas-clinica</artifactId>
-    <version>0.6.0</version>
+    <version>0.7.0</version>
     <name>citas-clinica</name>
     <description>Sistema web de gestion de citas medicas - Clinica Santa Elena (Avance 3)</description>
 
@@ -172,6 +172,24 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- Pruebas de seguridad estaticas (SAST): mvn spotbugs:check -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.8.6.4</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Medium</threshold>
+                    <excludeFilterFile>seguridad/spotbugs-exclude.xml</excludeFilterFile>
+                    <plugins>
+                        <plugin>
+                            <groupId>com.h3xstream.findsecbugs</groupId>
+                            <artifactId>findsecbugs-plugin</artifactId>
+                            <version>1.13.0</version>
+                        </plugin>
+                    </plugins>
+                </configuration>
+            </plugin>
             <!-- Documentacion tecnica: mvn javadoc:javadoc -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -188,4 +206,33 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Analisis de dependencias vulnerables (SCA): mvn verify -Pseguridad
+             La primera ejecucion descarga la base NVD (recomendado: -DnvdApiKey=...) -->
+        <profile>
+            <id>seguridad</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.owasp</groupId>
+                        <artifactId>dependency-check-maven</artifactId>
+                        <version>10.0.4</version>
+                        <configuration>
+                            <failBuildOnCVSS>7</failBuildOnCVSS>
+                            <formats>
+                                <format>HTML</format>
+                                <format>JSON</format>
+                            </formats>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <goals><goal>check</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
