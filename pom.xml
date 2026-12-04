@@ -48,6 +48,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- Correo SMTP para confirmaciones y recordatorios (RF06) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
         <!-- Capa DAO con JDBC (JdbcTemplate + PreparedStatement) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
