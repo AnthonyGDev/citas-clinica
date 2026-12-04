@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Horarios')}">
+    <meta charset="UTF-8">
+    <title>Horarios · Clínica Santa Elena</title>
+    <link rel="stylesheet" href="../../static/css/app.css">
+</head>
+<body>
+<!-- P10 - Horarios de atencion (RF09, RN06) -->
+<header th:replace="~{fragments/layout :: barra('horarios')}" class="barra">
+    <div class="barra-in">
+        <a class="marca" href="#"><span class="marca-icono">+</span>Clínica Santa Elena</a>
+        <nav class="menu"><a href="reportes.html">Reportes</a><a href="medicos.html">Médicos</a><a href="horarios.html" class="activo">Horarios</a></nav>
+        <div class="usuario"><span>Administración</span><span class="avatar"></span><button class="btn-salir">Salir</button></div>
+    </div>
+</header>
+<main class="contenido">
+    <h1>Horarios de atención</h1>
+    <p class="sub">Turnos semanales por médico. La duración del bloque solo admite los valores de la regla RN06 y los turnos de un mismo día no pueden cruzarse.</p>
+    <div class="alerta alerta-exito" th:if="${exito}" th:text="${exito}">Turno agregado.</div>
+    <div class="alerta alerta-error" th:if="${error}" th:text="${error}"></div>
+
+    <form class="tarjeta filtros" th:action="@{/admin/horarios}" method="get">
+        <div><label for="sel">Médico</label>
+            <select id="sel" name="idMedico" data-autosubmit>
+                <option value="">Elige un médico</option>
+                <option th:each="m : ${medicos}" th:value="${m.id}" th:selected="${m.id == idMedico}"
+                        th:text="|${m.nombreCompleto} · ${m.nombreEspecialidad}|">Dr(a). Luis Ramos Paredes · Cardiología</option>
+            </select></div>
+        <noscript><button class="btn btn-secundario">Ver</button></noscript>
+    </form>
+    <p></p>
+
+    <div class="grid-catalogo" th:if="${medico != null}">
+        <section class="tarjeta">
+            <h2 th:text="|Turnos de ${medico.nombreCompleto}|">Turnos de Dr(a). Luis Ramos Paredes</h2>
+            <table>
+                <thead><tr><th>Día</th><th>Inicio</th><th>Fin</th><th class="num">Bloque</th><th class="num">Citas/turno</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="h : ${horarios}">
+                    <td th:text="${nombresDia.get(h.diaSemana)}">Lunes</td>
+                    <td th:text="${#temporals.format(h.horaInicio, 'HH:mm')}">08:00</td>
+                    <td th:text="${#temporals.format(h.horaFin, 'HH:mm')}">12:00</td>
+                    <td class="num" th:text="|${h.duracionMin} min|">20 min</td>
+                    <td class="num" th:text="${h.generarBloques().size()}">12</td>
+                    <td><span class="estado" th:classappend="${h.activo} ? 'estado-CONFIRMADA' : 'estado-CANCELADA'"
+                              th:text="${h.activo} ? 'Activo' : 'Inactivo'">Activo</span></td>
+                    <td>
+                        <form th:action="@{/admin/horarios/{id}/estado(id=${h.id})}" method="post">
+                            <input type="hidden" name="idMedico" th:value="${medico.id}">
+                            <input type="hidden" name="activo" th:value="${!h.activo}">
+                            <button type="submit" class="btn btn-secundario btn-chico" th:text="${h.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:if="${horarios.isEmpty()}"><td colspan="7">Este médico aún no tiene turnos.</td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <form class="tarjeta" th:action="@{/admin/horarios}" th:object="${form}" method="post">
+            <h2>Agregar turno</h2>
+            <input type="hidden" th:field="*{idMedico}">
+            <label for="dia">Día</label>
+            <select id="dia" th:field="*{dia}">
+                <option th:each="d : ${dias}" th:value="${d}" th:text="${nombresDia.get(d)}">Lunes</option>
+            </select>
+            <div class="grid-form">
+                <div><label for="horaInicio">Inicio</label><input type="time" id="horaInicio" th:field="*{horaInicio}"></div>
+                <div><label for="horaFin">Fin</label><input type="time" id="horaFin" th:field="*{horaFin}"></div>
+            </div>
+            <div class="campo-error" th:errors="*{horaInicio}"></div>
+            <div class="campo-error" th:errors="*{horaFin}"></div>
+            <label for="duracionMin">Duración del bloque</label>
+            <select id="duracionMin" th:field="*{duracionMin}">
+                <option th:each="x : ${duraciones}" th:value="${x}" th:text="|${x} minutos|">20 minutos</option>
+            </select>
+            <p></p>
+            <button type="submit" class="btn btn-primario btn-bloque">Guardar turno</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>
