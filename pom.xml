@@ -13,7 +13,7 @@
 
     <groupId>pe.clinicasantaelena</groupId>
     <artifactId>citas-clinica</artifactId>
-    <version>0.8.0</version>
+    <version>0.9.0</version>
     <name>citas-clinica</name>
     <description>Sistema web de gestion de citas medicas - Clinica Santa Elena (Avance 3)</description>
 
