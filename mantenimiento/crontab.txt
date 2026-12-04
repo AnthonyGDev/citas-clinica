@@ -1,0 +1,26 @@
+# Crontab de root del servidor de la Clínica Santa Elena
+# Instalar:  sudo crontab mantenimiento/crontab.txt     Ver:  sudo crontab -l
+# Copiar antes los scripts:  sudo cp -r mantenimiento /opt/citas-clinica/ && sudo chmod 750 /opt/citas-clinica/mantenimiento/*.sh
+#
+# min hora dia mes dia-sem  comando
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CRON_TZ=America/Lima
+
+# Backup diario de la base de datos (02:00, fuera del horario de atención)
+0 2 * * *   /opt/citas-clinica/mantenimiento/backup_bd.sh
+
+# Prueba de restauración del último backup (domingo 04:00)
+0 4 * * 0   /opt/citas-clinica/mantenimiento/verificar_backup.sh
+
+# Vigilancia de salud de la aplicación (cada 5 minutos)
+*/5 * * * * /opt/citas-clinica/mantenimiento/health_check.sh
+
+# Limpieza de logs antiguos y control de disco (domingo 03:30)
+30 3 * * 0  /opt/citas-clinica/mantenimiento/limpiar_logs.sh
+
+# Renovación del certificado HTTPS (dos veces al día; certbot solo renueva si faltan < 30 días)
+15 5,17 * * * certbot renew --quiet --deploy-hook "systemctl reload nginx"
+
+# Optimización de tablas de la BD (primer domingo del mes, 05:00)
+0 5 1-7 * * [ "$(date +\%u)" -eq 7 ] && mysqlcheck --optimize bd_citas_clinica >> /var/log/citas-clinica/mantenimiento.log 2>&1
