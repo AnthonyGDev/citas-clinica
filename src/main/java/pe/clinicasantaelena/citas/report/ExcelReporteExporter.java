@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Exporta el reporte R01 a Excel (.xlsx) con Apache POI: titulo, encabezados con estilo,
+ * Exporta los reportes R01 a R03 a Excel (.xlsx) con Apache POI: titulo, encabezados con estilo,
  * filas de datos y una fila de totales con formulas {@code SUM} para que la administracion
  * pueda seguir calculando sobre el archivo.
  */
@@ -29,7 +29,7 @@ import java.util.List;
 public class ExcelReporteExporter implements ReporteExporter {
 
     private static final String[] COLUMNAS = {
-        "Especialidad", "Atendidas", "No asistió", "Canceladas", "Vigentes", "Total", "% Ausentismo"
+        "Grupo", "Atendidas", "No asistió", "Canceladas", "Vigentes", "Total", "% Ausentismo"
     };
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -44,16 +44,17 @@ public class ExcelReporteExporter implements ReporteExporter {
     }
 
     @Override
-    public byte[] exportar(List<FilaReporte> filas, LocalDate desde, LocalDate hasta) {
+    public byte[] exportar(String tituloReporte, String columnaGrupo, List<FilaReporte> filas, LocalDate desde,
+                           LocalDate hasta) {
         try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            Sheet hoja = wb.createSheet("R01 Citas por especialidad");
+            Sheet hoja = wb.createSheet(tituloReporte.length() > 31 ? tituloReporte.substring(0, 31) : tituloReporte);
             CellStyle titulo = estiloTitulo(wb);
             CellStyle encabezado = estiloEncabezado(wb);
             CellStyle total = estiloTotal(wb);
 
             Row r0 = hoja.createRow(0);
             Cell c0 = r0.createCell(0);
-            c0.setCellValue("Clínica Santa Elena — R01 Citas por especialidad y estado");
+            c0.setCellValue("Clínica Santa Elena — " + tituloReporte);
             c0.setCellStyle(titulo);
             hoja.createRow(1).createCell(0)
                 .setCellValue("Periodo: " + desde.format(FMT) + " al " + hasta.format(FMT));
@@ -61,7 +62,7 @@ public class ExcelReporteExporter implements ReporteExporter {
             Row cab = hoja.createRow(3);
             for (int i = 0; i < COLUMNAS.length; i++) {
                 Cell c = cab.createCell(i);
-                c.setCellValue(COLUMNAS[i]);
+                c.setCellValue(i == 0 ? columnaGrupo : COLUMNAS[i]);
                 c.setCellStyle(encabezado);
             }
 

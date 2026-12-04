@@ -37,6 +37,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/login", "/registro", "/css/**", "/js/**", "/img/**", "/error").permitAll()
                 .requestMatchers("/paciente/**").hasRole(Rol.PACIENTE.name())
+                .requestMatchers("/recepcion/**").hasRole(Rol.RECEPCIONISTA.name())
                 .requestMatchers("/medico/**").hasRole(Rol.MEDICO.name())
                 .requestMatchers("/admin/**").hasRole(Rol.ADMINISTRADOR.name())
                 .anyRequest().authenticated())
@@ -75,7 +76,7 @@ public class SecurityConfig {
                     case PACIENTE -> "/paciente/inicio";
                     case MEDICO -> "/medico/agenda";
                     case ADMINISTRADOR -> "/admin/reportes";
-                    case RECEPCIONISTA -> "/proximamente";
+                    case RECEPCIONISTA -> "/recepcion/citas";
                 };
             }
             response.sendRedirect(request.getContextPath() + destino);

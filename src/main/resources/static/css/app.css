@@ -156,9 +156,14 @@ tfoot td { font-weight: 700; border-top: 2px solid var(--primario-oscuro); }
 .filtros { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; }
 .filtros label { margin: 0 0 .35rem; }
 .filtros > div { min-width: 170px; }
+.fila-busqueda { display: flex; gap: .6rem; align-items: center; }
+.fila-busqueda input { flex: 1; }
+.form-linea { display: inline; }
+.grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.grid-catalogo { display: grid; grid-template-columns: 1.7fr 1fr; gap: 1.2rem; align-items: start; }
 
 @media (max-width: 860px) {
-  .grid-3, .grid-2, .grid-4, .pantalla-login { grid-template-columns: 1fr; }
+  .grid-3, .grid-2, .grid-4, .grid-catalogo, .grid-form, .pantalla-login { grid-template-columns: 1fr; }
   .barra-in { flex-wrap: wrap; gap: .8rem; }
   .menu { order: 3; width: 100%; overflow-x: auto; }
   .login-lado { padding: 2rem; }

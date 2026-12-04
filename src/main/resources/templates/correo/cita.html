@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- P12 - Plantilla de correo (RF06): confirmacion, cancelacion y recordatorio.
+     Estilos en linea porque los clientes de correo ignoran las hojas de estilo externas. -->
+<head><meta charset="UTF-8"><title>Clínica Santa Elena</title></head>
+<body style="margin:0;background:#F4F8F8;font-family:Arial,Helvetica,sans-serif;color:#16292E">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F8F8;padding:24px 0">
+    <tr><td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #CFDCDD;border-radius:10px">
+            <tr><td style="background:#0A3D45;color:#ffffff;padding:18px 24px;font-size:18px;font-weight:bold;border-radius:10px 10px 0 0">
+                <span style="background:#35C4A0;color:#0A3D45;border-radius:6px;padding:2px 8px;margin-right:8px">+</span>Clínica Santa Elena
+            </td></tr>
+            <tr><td style="padding:24px">
+                <h1 style="margin:0 0 8px;font-size:22px;color:#0A3D45" th:switch="${tipo}">
+                    <span th:case="'CONFIRMACION'">Tu cita está confirmada</span>
+                    <span th:case="'CANCELACION'">Tu cita fue cancelada</span>
+                    <span th:case="*">Te recordamos tu cita de mañana</span>
+                </h1>
+                <p style="margin:0 0 16px;color:#4E6B70" th:if="${tipo != 'CANCELACION'}">Llega 15 minutos antes con tu DNI.</p>
+                <p style="margin:0 0 16px;color:#4E6B70" th:if="${tipo == 'CANCELACION'}">El horario quedó libre. Puedes reservar otra cita cuando lo necesites.</p>
+                <div style="font-size:26px;font-weight:bold;letter-spacing:2px;color:#0E7C86;background:#E4EFEF;border-radius:8px;padding:10px 16px;display:inline-block"
+                     th:text="${cita.codigo}">CSE-100003</div>
+                <table role="presentation" cellpadding="6" cellspacing="0" style="margin-top:16px;font-size:15px">
+                    <tr><td style="color:#4E6B70">Fecha</td><td style="font-weight:bold" th:text="${#temporals.format(cita.fecha, 'EEEE dd/MM/yyyy')}">jueves 05/11/2026</td></tr>
+                    <tr><td style="color:#4E6B70">Hora</td><td style="font-weight:bold" th:text="${#temporals.format(cita.horaInicio, 'HH:mm')}">09:00</td></tr>
+                    <tr><td style="color:#4E6B70">Especialidad</td><td style="font-weight:bold" th:text="${cita.nombreEspecialidad}">Cardiología</td></tr>
+                    <tr><td style="color:#4E6B70">Médico</td><td style="font-weight:bold" th:text="${cita.nombreMedico}">Dr(a). Luis Ramos Paredes</td></tr>
+                    <tr><td style="color:#4E6B70">Consultorio</td><td style="font-weight:bold" th:text="${cita.codigoConsultorio}">C-101</td></tr>
+                </table>
+                <p style="margin:20px 0 0">
+                    <a th:href="${url} + '/paciente/mis-citas'" href="#"
+                       style="background:#0E7C86;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:7px;font-weight:bold">Ver mis citas</a>
+                </p>
+                <p style="margin:20px 0 0;font-size:13px;color:#4E6B70">Puedes reprogramar o cancelar en línea hasta 24 horas antes. Después, llama a recepción.</p>
+            </td></tr>
+            <tr><td style="padding:14px 24px;font-size:12px;color:#7FA3A8;border-top:1px solid #E3EAEA">
+                Mensaje automático. Tus datos se tratan conforme a la Ley N.° 29733 de Protección de Datos Personales.
+            </td></tr>
+        </table>
+    </td></tr>
+</table>
+</body>
+</html>

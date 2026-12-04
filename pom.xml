@@ -13,7 +13,7 @@
 
     <groupId>pe.clinicasantaelena</groupId>
     <artifactId>citas-clinica</artifactId>
-    <version>0.3.0</version>
+    <version>0.6.0</version>
     <name>citas-clinica</name>
     <description>Sistema web de gestion de citas medicas - Clinica Santa Elena (Avance 3)</description>
 
@@ -22,6 +22,7 @@
         <guava.version>33.3.1-jre</guava.version>
         <commons-lang3.version>3.17.0</commons-lang3.version>
         <poi.version>5.3.0</poi.version>
+        <openpdf.version>2.0.3</openpdf.version>
     </properties>
 
     <dependencies>
@@ -47,6 +48,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <!-- Correo SMTP para confirmaciones y recordatorios (RF06) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
         <!-- Capa DAO con JDBC (JdbcTemplate + PreparedStatement) -->
         <dependency>
@@ -82,6 +88,12 @@
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
         </dependency>
+        <!-- Reportes R01-R03 en PDF -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>${openpdf.version}</version>
+        </dependency>
         <!-- Logback llega con spring-boot-starter-logging (incluido en starter-web);
              se declara explicitamente para dejar constancia de su uso. -->
         <dependency>
@@ -108,19 +120,55 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-            <!-- Cobertura de pruebas (RNF08: 70 % en servicios) -->
+            <!-- Pruebas de integracion y funcionales (*IT.java): mvn verify -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Cobertura de pruebas (RNF08: 70 % en servicios). Unitarias + integracion en un solo reporte -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
                 <executions>
                     <execution>
+                        <id>prepare</id>
                         <goals><goal>prepare-agent</goal></goals>
                     </execution>
                     <execution>
                         <id>report</id>
-                        <phase>test</phase>
+                        <phase>verify</phase>
                         <goals><goal>report</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals><goal>check</goal></goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>PACKAGE</element>
+                                    <includes>
+                                        <include>pe.clinicasantaelena.citas.service.impl</include>
+                                    </includes>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.70</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
                     </execution>
                 </executions>
             </plugin>

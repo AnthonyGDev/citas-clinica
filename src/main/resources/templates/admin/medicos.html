@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Médicos')}">
+    <meta charset="UTF-8">
+    <title>Médicos · Clínica Santa Elena</title>
+    <link rel="stylesheet" href="../../static/css/app.css">
+</head>
+<body>
+<!-- P09 - Mantenimiento de medicos (RF09) -->
+<header th:replace="~{fragments/layout :: barra('medicos')}" class="barra">
+    <div class="barra-in">
+        <a class="marca" href="#"><span class="marca-icono">+</span>Clínica Santa Elena</a>
+        <nav class="menu"><a href="reportes.html">Reportes</a><a href="medicos.html" class="activo">Médicos</a><a href="horarios.html">Horarios</a></nav>
+        <div class="usuario"><span>Administración</span><span class="avatar"></span><button class="btn-salir">Salir</button></div>
+    </div>
+</header>
+<main class="contenido">
+    <h1>Médicos</h1>
+    <p class="sub">Alta, edición y desactivación. Un médico con citas vigentes no se puede desactivar: primero se reprograman sus citas.</p>
+    <div class="alerta alerta-exito" th:if="${exito}" th:text="${exito}">Datos actualizados.</div>
+    <div class="alerta alerta-error" th:if="${error}" th:text="${error}"></div>
+
+    <div class="grid-catalogo">
+        <section class="tarjeta">
+            <table>
+                <thead><tr><th>CMP</th><th>Médico</th><th>Especialidad</th><th>Consultorio</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${medicos}">
+                    <td th:text="${m.cmp}">045821</td>
+                    <td th:text="${m.nombreCompleto}">Dr(a). Luis Ramos Paredes</td>
+                    <td th:text="${m.nombreEspecialidad}">Cardiología</td>
+                    <td th:text="${m.codigoConsultorio}">C-101</td>
+                    <td><span class="estado" th:classappend="${m.activo} ? 'estado-CONFIRMADA' : 'estado-CANCELADA'"
+                              th:text="${m.activo} ? 'Activo' : 'Inactivo'">Activo</span></td>
+                    <td class="acciones">
+                        <a class="btn btn-secundario btn-chico" th:href="@{/admin/medicos(editar=${m.id})}">Editar</a>
+                        <a class="btn btn-secundario btn-chico" th:href="@{/admin/horarios(idMedico=${m.id})}">Horarios</a>
+                        <form th:action="@{/admin/medicos/{id}/estado(id=${m.id})}" method="post">
+                            <input type="hidden" name="activo" th:value="${!m.activo}">
+                            <button type="submit" class="btn btn-chico" th:classappend="${m.activo} ? 'btn-peligro' : 'btn-primario'"
+                                    th:text="${m.activo} ? 'Desactivar' : 'Activar'">Desactivar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <form class="tarjeta" th:object="${form}" method="post"
+              th:action="${editar == null} ? @{/admin/medicos} : @{/admin/medicos/{id}(id=${editar})}">
+            <h2 th:text="${editar == null} ? 'Nuevo médico' : 'Editar médico'">Nuevo médico</h2>
+            <div class="grid-form">
+                <div><label for="nombres">Nombres</label><input type="text" id="nombres" th:field="*{nombres}">
+                    <div class="campo-error" th:errors="*{nombres}"></div></div>
+                <div><label for="apellidos">Apellidos</label><input type="text" id="apellidos" th:field="*{apellidos}">
+                    <div class="campo-error" th:errors="*{apellidos}"></div></div>
+                <div><label for="cmp">CMP</label><input type="text" id="cmp" th:field="*{cmp}" maxlength="6" th:readonly="${editar != null}">
+                    <div class="campo-error" th:errors="*{cmp}"></div></div>
+                <div><label for="telefono">Celular</label><input type="tel" id="telefono" th:field="*{telefono}" maxlength="9">
+                    <div class="campo-error" th:errors="*{telefono}"></div></div>
+            </div>
+            <label for="correo">Correo institucional</label>
+            <input type="email" id="correo" th:field="*{correo}" th:readonly="${editar != null}">
+            <div class="campo-error" th:errors="*{correo}"></div>
+            <div class="grid-form">
+                <div><label for="idEspecialidad">Especialidad</label>
+                    <select id="idEspecialidad" th:field="*{idEspecialidad}">
+                        <option value="">Elige</option>
+                        <option th:each="e : ${especialidades}" th:value="${e.id}" th:text="${e.nombre}">Cardiología</option>
+                    </select>
+                    <div class="campo-error" th:errors="*{idEspecialidad}"></div></div>
+                <div><label for="idConsultorio">Consultorio</label>
+                    <select id="idConsultorio" th:field="*{idConsultorio}">
+                        <option value="">Elige</option>
+                        <option th:each="c : ${consultorios}" th:value="${c.id}" th:text="|${c.codigo} (piso ${c.piso})|">C-101 (piso 1)</option>
+                    </select>
+                    <div class="campo-error" th:errors="*{idConsultorio}"></div></div>
+            </div>
+            <th:block th:if="${editar == null}">
+                <label for="password">Contraseña inicial</label>
+                <input type="password" id="password" th:field="*{password}" autocomplete="new-password">
+                <p class="nota">8+ caracteres con letras y números. El médico la usará en su primer ingreso.</p>
+            </th:block>
+            <p></p>
+            <button type="submit" class="btn btn-primario btn-bloque" th:text="${editar == null} ? 'Registrar médico' : 'Guardar cambios'">Registrar médico</button>
+            <p th:if="${editar != null}"><a th:href="@{/admin/medicos}">Cancelar edición</a></p>
+        </form>
+    </div>
+</main>
+</body>
+</html>
