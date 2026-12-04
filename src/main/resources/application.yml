@@ -80,7 +80,22 @@ citas:
     smtp: true
     url: https://citas.clinicasantaelena.pe
 server:
+  address: 127.0.0.1                 # solo escucha en local; Nginx publica el puerto 443
+  forward-headers-strategy: native   # respeta X-Forwarded-Proto de Nginx (HTTPS)
+  compression:
+    enabled: true
   servlet:
     session:
       cookie:
         secure: true
+  tomcat:
+    threads:
+      max: 100
+    accesslog:
+      enabled: true
+      directory: ${LOG_PATH:/var/log/citas-clinica}
+      prefix: access
+      pattern: '%h %t "%r" %s %b %D'   # %D = tiempo de respuesta en ms
+logging:
+  file:
+    path: ${LOG_PATH:/var/log/citas-clinica}
