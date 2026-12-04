@@ -66,6 +66,7 @@ public class ClinicaUserDetailsService implements UserDetailsService {
                     nombre = m.get().getNombreCompleto();
                 }
             }
+            case RECEPCIONISTA -> nombre = "Recepción";
             default -> nombre = "Administración";
         }
         return new UsuarioAutenticado(u.getId(), u.getCorreo(), u.getPasswordHash(), u.getRol(), idPerfil, nombre,

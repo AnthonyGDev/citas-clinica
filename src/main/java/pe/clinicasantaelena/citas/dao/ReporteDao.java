@@ -17,4 +17,14 @@ public interface ReporteDao {
      * @return una fila por especialidad con el conteo de citas por estado
      */
     List<FilaReporte> citasPorEspecialidad(LocalDate desde, LocalDate hasta);
+
+    /**
+     * Reporte R03: productividad por medico. Se reutiliza {@link FilaReporte}: la primera
+     * columna contiene el nombre del medico.
+     *
+     * @param desde fecha inicial (inclusive)
+     * @param hasta fecha final (inclusive)
+     * @return una fila por medico con el conteo de citas por estado
+     */
+    List<FilaReporte> citasPorMedico(LocalDate desde, LocalDate hasta);
 }

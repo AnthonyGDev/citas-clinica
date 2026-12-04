@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Reprogramar cita')}">
+    <meta charset="UTF-8">
+    <title>Reprogramar cita · Clínica Santa Elena</title>
+    <link rel="stylesheet" href="../../static/css/app.css">
+</head>
+<body>
+<!-- Reprogramacion de cita (RF05, RN02): mismo medico, nueva fecha y bloque -->
+<header th:replace="~{fragments/layout :: barra('mis-citas')}" class="barra">
+    <div class="barra-in">
+        <a class="marca" href="#"><span class="marca-icono">+</span>Clínica Santa Elena</a>
+        <nav class="menu"><a href="inicio.html">Inicio</a><a href="reservar.html">Reservar cita</a><a href="mis-citas.html" class="activo">Mis citas</a></nav>
+        <div class="usuario"><span>María Torres Salas</span><span class="avatar"></span><button class="btn-salir">Salir</button></div>
+    </div>
+</header>
+<main class="contenido">
+    <h1>Reprogramar cita</h1>
+    <p class="sub" th:text="|${cita.codigo} · ${cita.nombreEspecialidad} con ${cita.nombreMedico} · actualmente el ${#temporals.format(cita.fecha, 'dd/MM/yyyy')} a las ${#temporals.format(cita.horaInicio, 'HH:mm')}|">
+        CSE-100003 · Cardiología con Dr(a). Luis Ramos Paredes · actualmente el 05/11/2026 a las 09:00</p>
+    <div class="alerta alerta-error" th:if="${error}" th:text="${error}"></div>
+    <div class="alerta alerta-error" th:unless="${puede}">Faltan menos de 24 horas o la cita ya no está vigente. Comunícate con recepción.</div>
+
+    <div class="grid-2" th:if="${puede}">
+        <section class="tarjeta">
+            <div class="cal-titulo" th:text="${#strings.capitalize(#temporals.format(calendario[0].fecha, 'MMMM yyyy'))}">Noviembre 2026</div>
+            <div class="cal">
+                <div class="dow">L</div><div class="dow">M</div><div class="dow">M</div><div class="dow">J</div>
+                <div class="dow">V</div><div class="dow">S</div><div class="dow">D</div>
+                <th:block th:with="desfase=${calendario[0].fecha.dayOfWeek.value - 1}">
+                    <span class="dia" th:if="${desfase > 0}" th:each="i : ${#numbers.sequence(1, desfase)}"></span>
+                </th:block>
+                <th:block th:each="d : ${calendario}">
+                    <a th:if="${d.atiende}" th:href="@{/paciente/citas/{id}/reprogramar(id=${cita.id},fecha=${d.fecha})}"
+                       th:classappend="${d.fecha == fecha} ? 'elegido'" th:text="${d.fecha.dayOfMonth}">2</a>
+                    <span class="dia" th:unless="${d.atiende}" th:text="${d.fecha.dayOfMonth}">1</span>
+                </th:block>
+            </div>
+            <p class="nota">Días resaltados = el médico atiende.</p>
+        </section>
+
+        <form class="tarjeta" th:action="@{/paciente/citas/{id}/reprogramar(id=${cita.id})}" method="post">
+            <input type="hidden" name="fecha" th:value="${fecha}">
+            <h2 th:if="${fecha != null}" th:text="|Horarios del ${#temporals.format(fecha, 'EEEE dd/MM')}|">Horarios del jueves 12/11</h2>
+            <div class="bloques" th:if="${!bloques.isEmpty()}">
+                <label th:each="b : ${bloques}" class="bloque" th:classappend="${!b.libre} ? 'ocupado'">
+                    <input type="radio" name="hora" th:value="${#temporals.format(b.hora, 'HH:mm')}" th:disabled="${!b.libre}">
+                    <span th:text="${#temporals.format(b.hora, 'HH:mm')}">08:00</span>
+                </label>
+            </div>
+            <p class="alerta alerta-info" th:if="${bloques.isEmpty()}">Elige un día resaltado del calendario.</p>
+            <p class="nota">Tu horario actual se libera al confirmar. Recibirás un correo con el nuevo código.</p>
+            <button type="submit" class="btn btn-primario btn-bloque" th:disabled="${bloques.isEmpty()}">Confirmar nuevo horario</button>
+        </form>
+    </div>
+    <p><a th:href="@{/paciente/mis-citas}" href="mis-citas.html">← Volver a mis citas</a></p>
+</main>
+</body>
+</html>

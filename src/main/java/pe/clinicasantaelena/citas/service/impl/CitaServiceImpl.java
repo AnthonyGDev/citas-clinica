@@ -1,6 +1,7 @@
 package pe.clinicasantaelena.citas.service.impl;
 
 import com.google.common.base.Preconditions;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import pe.clinicasantaelena.citas.dto.SolicitudReserva;
 import pe.clinicasantaelena.citas.exception.HorarioOcupadoException;
 import pe.clinicasantaelena.citas.exception.RecursoNoEncontradoException;
 import pe.clinicasantaelena.citas.exception.ReglaNegocioException;
+import pe.clinicasantaelena.citas.model.CanalReserva;
 import pe.clinicasantaelena.citas.model.Cita;
 import pe.clinicasantaelena.citas.model.EstadoCita;
 import pe.clinicasantaelena.citas.model.Medico;
@@ -25,7 +27,9 @@ import pe.clinicasantaelena.citas.util.GeneradorCodigoCita;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Coordina la reserva de citas aplicando la doble barrera contra duplicados (RF07):
@@ -163,6 +167,74 @@ public class CitaServiceImpl implements CitaService {
         Cita cita = citaDelMedicoParaCerrar(idCita, idMedico);
         cita.marcarNoAsistio();
         citaDao.actualizarEstado(cita);
+    }
+
+    @Override
+    public Cita reprogramar(Long idCita, Long idPaciente, LocalDate fecha, LocalTime hora, Long idUsuarioRegistro) {
+        Preconditions.checkArgument(fecha != null && hora != null, "Elige la nueva fecha y hora");
+        Cita actual = citaDelPaciente(idCita, idPaciente);
+        if (actual.getFecha().equals(fecha) && actual.getHoraInicio().equals(hora)) {
+            throw new ReglaNegocioException("Elige un horario distinto al actual");
+        }
+        // RN02 vive en la entidad; al pasar a REPROGRAMADA el bloque anterior queda libre
+        actual.reprogramar(LocalDateTime.now(clock));
+        citaDao.actualizarEstado(actual);
+        // Si la nueva reserva falla, @Transactional revierte tambien el cambio de estado
+        Cita nueva = reservar(new SolicitudReserva(idPaciente, actual.getIdMedico(), fecha, hora,
+                "Reprogramada de " + actual.getCodigo(), actual.getCanal(), idUsuarioRegistro));
+        log.info("Cita {} reprogramada como {}", actual.getCodigo(), nueva.getCodigo());
+        return nueva;
+    }
+
+    @Override
+    public Cita reservarEnRecepcion(String dni, Long idMedico, LocalDate fecha, LocalTime hora, String motivo,
+                                   boolean telefonica, Long idUsuarioRegistro) {
+        Paciente paciente = pacienteDao.buscarPorDni(StringUtils.trimToEmpty(dni))
+                .orElseThrow(() -> new ReglaNegocioException("No hay un paciente registrado con ese DNI"));
+        return reservar(new SolicitudReserva(paciente.getId(), idMedico, fecha, hora, StringUtils.trimToNull(motivo),
+                telefonica ? CanalReserva.TELEFONO : CanalReserva.PRESENCIAL, idUsuarioRegistro));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Cita> citasDelDia(LocalDate fecha) {
+        return citaDao.listarPorFecha(fecha);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public int enviarRecordatorios() {
+        LocalDateTime desde = LocalDateTime.now(clock).plusHours(23);
+        LocalDateTime hasta = desde.plusHours(1);
+        int enviados = 0;
+        for (LocalDate dia : desde.toLocalDate().datesUntil(hasta.toLocalDate().plusDays(1)).toList()) {
+            for (Cita c : citaDao.listarPorFecha(dia)) {
+                boolean enVentana = !c.inicio().isBefore(desde) && c.inicio().isBefore(hasta);
+                if (c.getEstado().esVigente() && enVentana) {
+                    Optional<String> correo = pacienteDao.buscarPorId(c.getIdPaciente())
+                            .map(Paciente::getCorreo).filter(StringUtils::isNotBlank);
+                    if (correo.isPresent()) {
+                        notificacionService.enviarRecordatorio(c, correo.get());
+                        enviados++;
+                    }
+                }
+            }
+        }
+        return enviados;
+    }
+
+    @Override
+    public int marcarNoAsistidasDelDia() {
+        LocalDateTime ahora = LocalDateTime.now(clock);
+        int marcadas = 0;
+        for (Cita c : citaDao.listarPorFecha(ahora.toLocalDate())) {
+            if (c.vencidaSinCerrar(ahora)) {
+                c.marcarNoAsistio();
+                citaDao.actualizarEstado(c);
+                marcadas++;
+            }
+        }
+        return marcadas;
     }
 
     private Cita citaDelMedicoParaCerrar(Long idCita, Long idMedico) {

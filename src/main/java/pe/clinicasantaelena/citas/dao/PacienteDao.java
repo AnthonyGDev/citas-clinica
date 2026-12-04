@@ -13,6 +13,9 @@ public interface PacienteDao {
     /** @param idUsuario id de su cuenta @return el paciente, si existe */
     Optional<Paciente> buscarPorIdUsuario(Long idUsuario);
 
+    /** @param dni DNI de 8 digitos @return el paciente, si existe (busqueda de recepcion, P07) */
+    Optional<Paciente> buscarPorDni(String dni);
+
     /** @param dni DNI de 8 digitos @return {@code true} si ya existe */
     boolean existeDni(String dni);
 

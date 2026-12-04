@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Implementacion de {@link UsuarioService}.
@@ -120,6 +121,17 @@ public class UsuarioServiceImpl implements UsuarioService {
                 usuarioDao.actualizarControlAcceso(u);
             }
         });
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Paciente> pacientePorDni(String dni) {
+        return pacienteDao.buscarPorDni(StringUtils.trimToEmpty(dni));
+    }
+
+    @Override
+    public int liberarBloqueosVencidos() {
+        return usuarioDao.liberarBloqueosVencidos(LocalDateTime.now(clock));
     }
 
     private static String normalizarCorreo(String correo) {
