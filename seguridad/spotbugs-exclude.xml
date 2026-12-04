@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Exclusiones justificadas de SpotBugs (revisadas manualmente, ver informe 3.3):
+  - EI_EXPOSE_REP / EI_EXPOSE_REP2: Spring inyecta dependencias por constructor (JdbcTemplate, servicios)
+    y los DTO de las vistas exponen sus listas a Thymeleaf; no son datos que un atacante controle.
+  - CT_CONSTRUCTOR_THROW: Horario valida sus invariantes en el constructor con Guava (RN06) a proposito.
+-->
+<FindBugsFilter>
+    <Match>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+            <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+        </Or>
+    </Match>
+</FindBugsFilter>
