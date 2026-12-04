@@ -116,9 +116,16 @@
 
     <build>
         <plugins>
+            <!-- JAR ejecutable con Tomcat embebido: target/citas-clinica-<version>.jar
+                 build-info publica la version en /actuator/info -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals><goal>build-info</goal></goals>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Pruebas de integracion y funcionales (*IT.java): mvn verify -->
             <plugin>
